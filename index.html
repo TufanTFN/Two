@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>P2P Ultimate Master v2600.0</title>
+    <style>
+        :root { --gold: #f3ba2f; --bg: #0b0e11; --card: #1e2329; --input: #2b3139; --red: #f6465d; --green: #0ecb81; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: #fff; margin: 0; padding: 10px; padding-bottom: 80px; }
+        .container { width: 95%; max-width: 500px; margin: auto; }
+        .card { background: var(--card); padding: 15px; border-radius: 12px; margin-bottom: 12px; border: 1px solid #333; }
+        input, select, button { width: 100%; padding: 12px; margin: 5px 0; border-radius: 8px; border: 1px solid #444; background: var(--input); color: #fff; box-sizing: border-box; }
+        
+        /* PULSE BUY BUTTON */
+        .buy-btn { 
+            background: linear-gradient(135deg, #0ecb81 0%, #05a66b 100%) !important;
+            color: #fff !important; width: auto !important; padding: 10px 25px !important;
+            font-weight: bold !important; text-transform: uppercase; border: none !important;
+            animation: pulse 2s infinite; cursor: pointer;
+        }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(14, 203, 129, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(14, 203, 129, 0); } 100% { box-shadow: 0 0 0 0 rgba(14, 203, 129, 0); } }
+        
+        /* WHATSAPP FLOAT */
+        .wa-float { position: fixed; bottom: 20px; right: 20px; background: #25d366; color: white; width: 60px; height: 60px; border-radius: 50%; text-align: center; font-size: 30px; box-shadow: 2px 2px 10px rgba(0,0,0,0.5); z-index: 1000; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+        
+        .featured-tag { background: var(--gold); color: #000; font-size: 9px; padding: 2px 6px; border-radius: 4px; font-weight: bold; margin-bottom: 5px; display: inline-block; }
+        .tab-bar { display: flex; gap: 5px; margin-bottom: 10px; overflow-x: auto; }
+        .tab-btn { flex: 0 0 90px; padding: 10px; background: #333; text-align: center; border-radius: 5px; cursor: pointer; font-size: 10px; }
+        .active { background: var(--gold); color: #000; font-weight: bold; }
+        .hidden { display: none !important; }
+        #alert-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1100; display: flex; align-items: center; justify-content: center; visibility: hidden; opacity: 0; transition: 0.3s; }
+        #alert-overlay.show { visibility: visible; opacity: 1; }
+        .alert-box { background: var(--card); border: 1px solid var(--gold); padding: 25px; border-radius: 15px; text-align: center; width: 85%; max-width: 400px; }
+    </style>
+</head>
+<body>
+
+<a id="wa-link" href="#" class="wa-float" target="_blank">💬</a>
+
+<div id="alert-overlay">
+    <div class="alert-box">
+        <h3 id="alert-title"></h3>
+        <div id="alert-msg" style="color:#ccc; font-size: 14px; margin-bottom: 15px;"></div>
+        <div id="alert-extra"></div>
+        <button onclick="closeAlert()" style="margin-top: 15px; background:#444; color:#fff;">CLOSE</button>
+    </div>
+</div>
+
+<div id="auth-ui" class="container">
+    <div id="login-box" class="card">
+        <h2 style="color:var(--gold)">Login</h2>
+        <input type="email" id="l-email" placeholder="Email">
+        <input type="password" id="l-pass" placeholder="Password">
+        <button onclick="handleAuth('login')">LOGIN</button>
+        <p onclick="toggleView('signup')" style="text-align:center; cursor:pointer; font-size:12px; color:var(--gold)">New? Register Here</p>
+    </div>
+    <div id="signup-box" class="card hidden">
+        <h2 style="color:var(--gold)">Sign Up</h2>
+        <input id="s-name" placeholder="Full Name">
+        <input id="s-email" placeholder="Email">
+        <input type="password" id="s-pass" placeholder="Password">
+        <select id="s-q"><option value="">Security Question</option><option>First pet?</option><option>Mother's maiden name?</option></select>
+        <input id="s-a" placeholder="Your Answer">
+        <button onclick="handleAuth('signup')">CREATE ACCOUNT</button>
+        <p onclick="toggleView('login')" style="text-align:center; cursor:pointer; font-size:12px;">Back to Login</p>
+    </div>
+</div>
+
+<div id="merchant-dash" class="container hidden">
+    <div class="card" style="display:flex; justify-content:space-between;">
+        <div><small>BALANCE</small><br><b id="m-bal" style="color:var(--gold); font-size:20px;">0.00</b></div>
+        <div style="text-align:right;"><small>KYC</small><br><b id="kyc-stat">---</b></div>
+    </div>
+    <div class="tab-bar">
+        <div class="tab-btn active" onclick="tab(0)">MARKET</div>
+        <div class="tab-btn" onclick="tab(1)">DEPOSIT</div>
+        <div class="tab-btn" onclick="tab(4)">WITHDRAW</div>
+        <div class="tab-btn" onclick="tab(2)">POST AD</div>
+        <div class="tab-btn" onclick="tab(3)">HISTORY</div>
+    </div>
+    <div id="tab0"><div id="market-list"></div></div>
+    <div id="tab1" class="hidden"><div class="card">
+        <h3>Deposit</h3>
+        <select id="coin-sel" onchange="updAddr()"></select>
+        <div id="addr-box" style="font-size:11px; color:var(--gold); padding:10px; background:#000; border-radius:5px; margin-bottom:10px; word-break: break-all;"></div>
+        <input type="number" id="d-amt" placeholder="Amount">
+        <input id="d-tx" placeholder="TXID / Proof">
+        <button onclick="submitDep()">SUBMIT DEPOSIT</button>
+    </div></div>
+    <div id="tab4" class="hidden"><div class="card">
+        <h3>Withdraw</h3>
+        <select id="w-coin"></select>
+        <input type="number" id="w-amt" placeholder="Amount">
+        <input id="w-addr" placeholder="Your Receiving Address">
+        <button onclick="submitWithdraw()">REQUEST WITHDRAWAL</button>
+    </div></div>
+    <div id="tab2" class="hidden"><div class="card"><h3>Create Ad</h3><input type="number" id="ad-price" placeholder="Rate"><button onclick="checkKYC('postAd')">PUBLISH</button></div></div>
+    <div id="tab3" class="hidden"><div id="hist-list"></div></div>
+</div>
+
+<div id="admin-dash" class="container hidden">
+    <div class="card" style="background:var(--green); color:#000;">PROFITS: <span id="admin-profit" style="font-weight:bold;">0.00</span></div>
+    <div class="card"><h3>Admin Settings</h3><div id="admin-sets"></div><button onclick="addSetRow()">+ New Key</button><button onclick="saveAdminSets()">SAVE ALL</button></div>
+    <div id="admin-tasks"></div>
+    <div class="card"><h3>Manage Ads (Promote)</h3><div id="admin-ads-list"></div></div>
+</div>
+
+<script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwzQSw2k083AKsMoVrV1ZNsPkD9V3A-tZyzLTNU593ztMtbpjgXjjI_u3KJGn5e58QlCA/exec"; 
+    let user, settings, allAds, allMerchants;
+
+    window.onload = () => {
+        const saved = localStorage.getItem('p2p_session');
+        if(saved) { user = JSON.parse(saved); api('login', {email: user.email, pass: user.pass}); }
+    };
+
+    function val(id) { return document.getElementById(id).value; }
+    function customAlert(t, m, e = "") { document.getElementById('alert-title').innerText = t; document.getElementById('alert-msg').innerText = m; document.getElementById('alert-extra').innerHTML = e; document.getElementById('alert-overlay').classList.add('show'); }
+    function closeAlert() { document.getElementById('alert-overlay').classList.remove('show'); }
+
+    async function handleAuth(act) {
+        let p = { action: act, email: val('l-email') || val('s-email'), pass: val('l-pass') || val('s-pass'), name: val('s-name'), secQ: val('s-q'), secA: val('s-a') };
+        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(p) });
+        const data = await r.json();
+        if(data.status === 'ok') { customAlert("Success", "Ready. Please login."); toggleView('login'); }
+        else if(data.status === 'merchant' || data.status === 'admin') { 
+            user = data.user || {email: p.email}; user.pass = p.pass;
+            localStorage.setItem('p2p_session', JSON.stringify(user)); location.reload(); 
+        } else alert(data.msg);
+    }
+
+    async function api(act, extra = {}) {
+        let p = { action: act, email: user.email, ...extra };
+        const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(p) });
+        const data = await r.json();
+        if(data.status === 'merchant') {
+            user = data.user; settings = data.settings; allAds = data.allAds; allMerchants = data.allMerchants;
+            document.getElementById('auth-ui').classList.add('hidden'); document.getElementById('merchant-dash').classList.remove('hidden');
+            document.getElementById('m-bal').innerText = parseFloat(user.bal).toFixed(2);
+            document.getElementById('kyc-stat').innerText = user.kyc;
+            document.getElementById('wa-link').href = "https://wa.me/" + (settings['SUPPORT_PHONE'] || "+2347030151024").replace(/\+/g,'');
+            renderMarket(); loadCoins(); renderHistory(data.history);
+        } else if(data.status === 'admin') {
+            document.getElementById('auth-ui').classList.add('hidden'); document.getElementById('admin-dash').classList.remove('hidden');
+            document.getElementById('admin-profit').innerText = parseFloat(data.profit).toFixed(4);
+            renderAdmin(data);
+        } else location.reload();
+    }
+
+    function renderMarket() {
+        // Feature logic: Ranked ads first
+        let sorted = allAds.slice(1).sort((a, b) => (b[8] === "YES" ? 1 : -1));
+        let h = ""; 
+        sorted.forEach((ad) => {
+            const featured = ad[8] === "YES" ? '<span class="featured-tag">★ PROMOTED</span>' : '';
+            h += `<div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+                <div>${featured}<br><b>${ad[3]}</b><br><small>${ad[1]}</small><br>Rate: ${ad[4]}</div>
+                <button class="buy-btn" onclick="openTrade('${ad[1]}', '${ad[3]}', '${ad[4]}')">BUY</button>
+            </div>`;
+        });
+        document.getElementById('market-list').innerHTML = h || "No ads available.";
+    }
+
+    function openTrade(seller, coin, price) {
+        if(user.kyc !== 'Verified') return alert("KYC Verification Required.");
+        const info = `<div style="text-align:left; background:#000; padding:15px; border-radius:8px;"><b>🛡️ ESCROW PROTECTION</b><br>Seller: ${seller}<br><button style="width:auto; padding:5px 10px; font-size:10px;" onclick="navigator.clipboard.writeText('${seller}');alert('Copied!')">COPY EMAIL</button></div><br><input type="number" id="trade-amt" placeholder="Amount to Buy">`;
+        customAlert("Escrow Trade", "Confirm your order:", info + `<button onclick="confirmTrade()">START TRADE</button>`);
+    }
+
+    function confirmTrade() { customAlert("Trade Started", "Escrow is active. Pay the seller and notify Admin for release."); }
+
+    function renderAdmin(d) {
+        let h = ""; for(let k in d.settings) h += `<div style="display:flex; gap:5px; margin-bottom:5px;"><input class="sk" value="${k}"><input class="sv" value="${d.settings[k]}"></div>`;
+        document.getElementById('admin-sets').innerHTML = h;
+        let t = "<h3>Pending</h3>"; 
+        d.trans.forEach(r => { if(r[5]==="Pending") t += `<div class="card">${r[4]}: ${r[1]} (${r[2]} ${r[3]})<br><button onclick="api('approveDeposit',{id:'${r[0]}'})">RELEASE</button></div>`; });
+        document.getElementById('admin-tasks').innerHTML = t;
+        let al = ""; d.ads.slice(1).forEach(ad => {
+            al += `<div class="card" style="font-size:11px;">${ad[1]} - ${ad[3]} (${ad[8] === "YES" ? "RANKED" : "REGULAR"})<br><button style="background:var(--green); margin-top:5px;" onclick="api('promoteAd',{adId:'${ad[0]}'})">PROMOTE TO TOP</button></div>`;
+        });
+        document.getElementById('admin-ads-list').innerHTML = al;
+    }
+
+    function submitWithdraw() { api('submitWithdraw', { amt: val('w-amt'), coin: val('w-coin'), addr: val('w-addr') }); }
+    function submitDep() { api('submitDeposit', { amt: val('d-amt'), coin: val('coin-sel'), txid: val('d-tx') }); }
+    function addSetRow() { const div = document.createElement('div'); div.style.display="flex"; div.style.gap="5px"; div.style.marginBottom="5px"; div.innerHTML = `<input class="sk" placeholder="Key"><input class="sv" placeholder="Value">`; document.getElementById('admin-sets').appendChild(div); }
+    function saveAdminSets() { let s = {}; document.querySelectorAll('.sk').forEach((k,i) => { if(k.value) s[k.value] = document.querySelectorAll('.sv')[i].value; }); api('updateAdminSettings', {settings: s}); }
+    function loadCoins() { const ds = document.getElementById('coin-sel'), ws = document.getElementById('w-coin'); ds.innerHTML = ""; ws.innerHTML = ""; for(let k in settings) if(!['Commission','TOS_TEXT','SUPPORT_PHONE'].includes(k)) { const opt = `<option value="${k}">${k}</option>`; ds.innerHTML += opt; ws.innerHTML += opt; } updAddr(); }
+    function updAddr() { document.getElementById('addr-box').innerText = "Admin Wallet: " + (settings[val('coin-sel')] || "..."); }
+    function checkKYC(act) { if(user.kyc !== 'Verified') return alert("KYC Required"); api(act, {price: val('ad-price'), coin: val('coin-sel')}); }
+    function toggleView(v) { ['login','signup'].forEach(i => document.getElementById(i+'-box').classList.add('hidden')); document.getElementById(v+'-box').classList.remove('hidden'); }
+    function tab(n) { [0,1,2,3,4].forEach(i => { if(document.getElementById('tab'+i)) document.getElementById('tab'+i).classList.toggle('hidden', i!==n); if(document.querySelectorAll('.tab-btn')[i]) document.querySelectorAll('.tab-btn')[i].classList.toggle('active', i===n); }); }
+    function renderHistory(history) { let h = "<table style='width:100%; font-size:11px;'><tr><th>Type</th><th>Amt</th><th>Status</th></tr>"; history.forEach(r => { h += `<tr><td>${r[4]}</td><td>${r[2]}</td><td>${r[5]}</td></tr>`; }); document.getElementById('hist-list').innerHTML = h + "</table>"; }
+</script>
+</body>
+</html>
